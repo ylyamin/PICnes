@@ -14,6 +14,7 @@
 // GitHub: github.com/stevenchadburrow
 // Public Domain, Nov 2025
 
+#ifndef PICNES_PORT
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
@@ -38,6 +39,16 @@ ALuint openal_source;
 ALuint openal_buffer;
 unsigned char openal_data[1024];
 unsigned char openal_enable = 1;
+#else
+// PICNES_PORT: emulator core only, built into another program (no
+// OpenGL/OpenAL, no file save/load, no main()). The program provides
+// these, sets cart_rom, then calls nes_init() and nes_loop() repeatedly.
+void nes_error(unsigned char code);
+void nes_buttons(void);
+void nes_audio_play(void);
+void nes_audio_insert(unsigned char sample);
+void nes_wait(void);
+#endif
 
 // below is the PICnes specific stuff
 unsigned char speed_limiter = 1;
@@ -50,7 +61,11 @@ unsigned char turbo_b = 0;
 unsigned char nes_running = 1; // when 0, exits game
 unsigned char nes_ready_to_draw = 0; // tells when to actually draw the screen
 
+#ifdef PICNES_PORT
+unsigned char *cart_rom; // the whole .nes file, set by the port before nes_init()
+#else
 unsigned char cart_rom[0x1000000]; // 1 MB max?
+#endif
 unsigned char sys_ram[8192]; // used for NES
 unsigned char cart_ram[32768]; // used for NES
 unsigned char ext_ram[32768]; // used for NES
@@ -306,6 +321,7 @@ volatile unsigned short apu_period[16] = {
 	4, 8, 16, 32, 64, 96, 128, 160, 202, 254, 380, 508, 762, 1016, 2034, 4068
 };
 
+#ifndef PICNES_PORT
 void nes_error(unsigned char code)
 {			
 	printf("NES Error %02X, PC=%04X, A=%02X, X=%02X, Y=%02X\n", code, (unsigned int)cpu_reg_pc,
@@ -944,6 +960,7 @@ unsigned char nes_state_load(char *filename)
 	
 	return 1;
 }
+#endif
 
 
 void nes_pixel_raw(unsigned short pos_x, unsigned short pos_y, unsigned short color)
@@ -959,6 +976,7 @@ void nes_pixel_pal(unsigned short pos_x, unsigned short pos_y, unsigned short co
 	screen_buffer[(nes_pixel_location)] = (unsigned short)nes_pixel_val;
 }
 	
+#ifndef PICNES_PORT
 // using OpenGL
 void nes_buttons()
 {
@@ -1141,6 +1159,7 @@ void nes_wait()
 	while (clock() < previous_clock + 16640) { } // for 60.0988 Hz
 	previous_clock = clock();	
 }
+#endif
 
 unsigned char nes_read_cpu_ram(unsigned long addr)
 {
@@ -5629,6 +5648,7 @@ void nes_loop()
 	}
 }
 
+#ifndef PICNES_PORT
 // OpenGL function
 void InitializeOpenGLSettings()
 {
@@ -5872,3 +5892,4 @@ int main(const int argc, const char **argv)
 
 	return 1;
 }
+#endif
